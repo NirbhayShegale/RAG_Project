@@ -9,9 +9,5 @@ def run_ingestion(folder_path, collection_name):
     vector_store = create_vector_store(collection_name)
     vector_store.add_documents(chunked_documents)
 
-    print(
-        f"Ingestion completed. {len(chunked_documents)} documents added to "
-        f"collection '{collection_name}'."
-    )
     return vector_store, chunked_documents
 

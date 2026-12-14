@@ -1,7 +1,6 @@
 from pathlib import Path
 import frontmatter
 from langchain_core.documents import Document
-from langchain_core.documents import Document
 
 def load_markdown_folder(folder_path):
     Temp = []

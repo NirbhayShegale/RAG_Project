@@ -23,10 +23,9 @@ def RAG_Agent_node(state: RAGState) -> RAGState:
         HumanMessage(content=current_query),   # ← current question
     ]
 
-    log.info(f"Agent: query='{current_query}' history={len(state.get('messages', []))} ctx={len(state.get('Context',''))}c")
+    
     response = get_llm().invoke(messages_to_send)
-    log.info(f"Agent: answer='{response.content[:80]}{'...' if len(response.content)>80 else ''}'")
-
+    
     # Persist both sides of this turn into state["messages"]
     human_msg = HumanMessage(content=current_query)
     ai_msg    = AIMessage(content=response.content)  # plain text, not JSON dump
