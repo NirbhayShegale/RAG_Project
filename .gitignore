@@ -1,24 +1,13 @@
-# Python-generated files
-__pycache__/
-*.py[oc]
-build/
-dist/
-wheels/
-*.egg-info
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
 
-# Virtual environments
-.venv
+# Local agent skills/config
+.agents/
 
-# Environment variables (contains API keys - never commit!)
+# Environment secrets
 .env
-
-# Local vector database
-qdrant.db/
-
-# Logs
-logs/
-*.log
-
-# Evaluation outputs / scratch
-evaluation/eval_output.txt
-evaluation/results.json
+.env.local
+.env.*.local

@@ -1,0 +1,29 @@
+from src.Graph.state import RAGState
+from langchain_classic.schema import SystemMessage, HumanMessage, AIMessage, BaseMessage
+from src.Agent.RAG_Agent_prompt import RAG_AGENT_SYSTEM_PROMPT
+from src.Config.models import get_llm
+
+def RAG_Agent_node(state: RAGState) -> RAGState:
+    current_query = state.get("Userquery", "")
+
+    # System prompt carries the retrieved context + all guardrail rules
+    formatted_system = RAG_AGENT_SYSTEM_PROMPT.format(
+        context=state.get("Context", ""),
+        history=state.get("messages", []),
+    )
+
+    # Pull previous Human/AI turns from state for conversational memory
+
+    messages_to_send = [
+        SystemMessage(content=formatted_system),
+        HumanMessage(content=current_query),   # ← current question
+    ]
+
+    
+    response = get_llm().invoke(messages_to_send)
+    
+    # Persist both sides of this turn into state["messages"]
+    human_msg = HumanMessage(content=current_query)
+    ai_msg    = AIMessage(content=response.content)  # plain text, not JSON dump
+
+    return {"messages": [human_msg, ai_msg], "response": response}

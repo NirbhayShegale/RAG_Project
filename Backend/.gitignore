@@ -1,0 +1,27 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Environment variables (contains API keys - never commit!)
+.env
+
+# Local vector database
+qdrant.db/
+
+# Full raw dataset (~40k files / ~250 MB) — use data/sample/ in git instead
+data/raw/
+
+# Logs
+logs/
+*.log
+
+# Evaluation outputs / scratch
+evaluation/eval_output.txt
+evaluation/results.json
