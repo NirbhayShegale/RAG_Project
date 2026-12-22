@@ -15,11 +15,12 @@ from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from langchain_core.messages import HumanMessage
 from pydantic import BaseModel, Field
 
 load_dotenv()
 
-from src.Graph.graph import workflow
+from src.Graph.graph import chatbot
 from src.Graph.state import RAGState
 from src.Ingestion.VectorDB import (
     close_vector_store,
@@ -212,21 +213,22 @@ def chat(req: ChatRequest, user: dict = Depends(get_current_user)) -> ChatRespon
         }
     }
 
-    turn: RAGState = (
-        {"Userquery": req.query, "messages": []}
-        if req.session_id is None
-        else {"Userquery": req.query}
-    )
+    # Append the new user message and reset `sources` so citations reflect only this turn.
+    turn: RAGState = {
+        "messages": [HumanMessage(content=req.query)],
+        "sources": [],
+    }
 
     try:
-        result = workflow.invoke(turn, config=config)
+        result = chatbot.invoke(turn, config=config)
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"RAG pipeline error: {exc}") from exc
 
     latency_ms = int((time.perf_counter() - start_time) * 1000)
+    final_answer = result["messages"][-1].content
 
     return ChatResponse(
-        answer=result["response"].content,
+        answer=final_answer,
         session_id=session_id,
         user=UserInfo(**user),
         sources=[SourceItem(**src) for src in result.get("sources", [])],

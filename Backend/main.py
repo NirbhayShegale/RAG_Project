@@ -1,4 +1,5 @@
 from dotenv import load_dotenv
+from langchain_core.messages import HumanMessage
 import uuid
 
 load_dotenv()
@@ -9,7 +10,7 @@ from src.Ingestion.VectorDB import (
     load_chunks_from_collection,
 )
 from src.Graph.state import RAGState
-from src.Graph.graph import workflow
+from src.Graph.graph import chatbot
 
 COLLECTION_NAME = "secure_rag"
 
@@ -34,8 +35,6 @@ def main():
             }
         }
 
-        first_turn = True
-
         while True:
             query = input("You: ").strip()
 
@@ -44,14 +43,13 @@ def main():
             if query.lower() in ("quit", "exit", "q"):
                 break
 
-            if first_turn:
-                turn_input: RAGState = {"Userquery": query, "messages": []}
-                first_turn = False
-            else:
-                turn_input = {"Userquery": query}
+            turn_input: RAGState = {
+                "messages": [HumanMessage(content=query)],
+                "sources": [],
+            }
 
-            final_state = workflow.invoke(turn_input, config=config)
-            print(f"AI: {final_state['response'].content}\n")
+            final_state = chatbot.invoke(turn_input, config=config)
+            print(f"AI: {final_state['messages'][-1].content}\n")
 
     finally:
         if vector_store is not None:
