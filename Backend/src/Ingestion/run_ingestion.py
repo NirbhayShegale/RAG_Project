@@ -5,27 +5,17 @@ from .DocLoad import load_documents
 from .VectorDB import close_vector_store, create_vector_store
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_RAW_DIR = BACKEND_ROOT / "data" / "raw"
-DEFAULT_SAMPLE_DIR = BACKEND_ROOT / "data" / "sample"
-
-
-def resolve_data_dir() -> Path:
-    """Use full data/raw when available locally, otherwise fall back to data/sample."""
-    if DEFAULT_RAW_DIR.exists() and any(DEFAULT_RAW_DIR.rglob("*.txt")):
-        return DEFAULT_RAW_DIR
-    return DEFAULT_SAMPLE_DIR
+DEFAULT_DATA_DIR = BACKEND_ROOT / "data" / "sample"
 
 
 def run_ingestion(
     folder_path,
     collection_name,
-    limit=None,
-    limit_per_source=None,
     batch_size=100,
     recreate=False,
 ):
-    """Load raw files, split them into chunks, and upload them to Qdrant in batches."""
-    documents = load_documents(folder_path, limit=limit, limit_per_source=limit_per_source)
+    """Load files from folder_path, split into chunks, and upload to Qdrant in batches."""
+    documents = load_documents(folder_path)
     chunked_documents = split_documents(documents)
     vector_store = create_vector_store(collection_name, recreate=recreate)
 
@@ -38,14 +28,12 @@ def run_ingestion(
 
 # Only run when this file is executed directly (never on import).
 if __name__ == "__main__":
-    data_dir = resolve_data_dir()
     try:
         _, chunks = run_ingestion(
-            folder_path=data_dir,
+            folder_path=DEFAULT_DATA_DIR,
             collection_name="secure_rag",
-            limit_per_source=10,  # 10 docs per connector (80 total across all roles)
             recreate=True,
         )
-        print(f"Ingested {len(chunks)} chunks from '{data_dir}' into 'secure_rag'.")
+        print(f"Ingested {len(chunks)} chunks from '{DEFAULT_DATA_DIR}' into 'secure_rag'.")
     finally:
         close_vector_store()
