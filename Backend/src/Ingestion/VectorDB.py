@@ -7,10 +7,7 @@ from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
 from langchain_qdrant import QdrantVectorStore
 from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, PayloadSchemaType, VectorParams
-
-load_dotenv()
-# Loads key=value pairs from Backend/.env into os.environ (returns True if .env exists)
+from qdrant_client.models import Distance, Filter, PayloadSchemaType, VectorParams
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 # __file__   -> ".../Backend/src/Ingestion/VectorDB.py"
@@ -18,8 +15,14 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 # parents[1] -> ".../Backend/src"
 # parents[2] -> ".../Backend"  (example output: Path("R:/gundu/EnterpriseRAG/Backend"))
 
+load_dotenv(PROJECT_ROOT / ".env")
+# Always loads Backend/.env even if the script is run from the repo root
+
 QDRANT_URL = os.getenv("QDRANT_URL")
 # Example output: None (uses local disk DB) OR "http://localhost:6333" (if set in .env)
+
+QDRANT_API_KEY = os.getenv("QDRANT_API_KEY")
+# Optional API key for Qdrant Cloud or an authenticated Qdrant server
 
 QDRANT_LOCAL_PATH = str(PROJECT_ROOT / "qdrant.db")
 # Example output: "R:\\gundu\\EnterpriseRAG\\Backend\\qdrant.db"
@@ -48,7 +51,11 @@ VECTOR_SIZE = 384
 embeddings = LocalFastEmbeddings(model_name="BAAI/bge-small-en-v1.5")
 # Reusable embedding instance passed into QdrantVectorStore
 
-client = QdrantClient(url=QDRANT_URL) if QDRANT_URL else QdrantClient(path=QDRANT_LOCAL_PATH)
+client = (
+    QdrantClient(url=QDRANT_URL, api_key=QDRANT_API_KEY)
+    if QDRANT_URL
+    else QdrantClient(path=QDRANT_LOCAL_PATH)
+)
 # Example output: QdrantClient connected to local folder "R:/gundu/EnterpriseRAG/Backend/qdrant.db"
 #                 (or to QDRANT_URL if configured in .env)
 
@@ -75,6 +82,10 @@ def create_vector_store(collection_name: str, recreate: bool = False):
     # Example call: create_vector_store("secure_rag", recreate=True)
 
     if recreate and client.collection_exists(collection_name):
+        # On Windows, local Qdrant keeps storage.sqlite open during delete_collection(),
+        # so old points can reappear on recreate. Clear all points first in local mode.
+        if not QDRANT_URL:
+            client.delete(collection_name=collection_name, points_selector=Filter())
         # client.collection_exists("secure_rag") -> True or False
         client.delete_collection(collection_name)
         # Deletes the old "secure_rag" collection so ingestion starts fresh

@@ -6,6 +6,7 @@ SOURCES = {
     "confluence": ["all_employees"],
     "google_drive": ["all_employees"],
     "github": ["engineering", "product", "exec"],
+    "linear": ["engineering", "product", "exec"],
     "jira": ["support", "engineering", "exec"],
     "hubspot": ["sales", "exec"],
     "fireflies": ["sales", "product", "exec"],
@@ -48,9 +49,15 @@ def _slack_roles(channel: str) -> list[str]:
     ch = channel.lower().lstrip("#")
     # Example: "#Eng-Infra" -> "eng-infra"
 
-    if ch.startswith(("eng", "sec")) or ch in {"architecture", "devex", "incidents"}:
+    if ch.startswith(("eng", "sec")) or ch in {
+        "architecture",
+        "devex",
+        "incidents",
+        "postmortems",
+        "release-war-room",
+    }:
         return ["engineering", "exec"]
-        # Example: "eng-ml" or "incidents" -> ["engineering", "exec"]
+        # Example: "eng-ml" or "postmortems" -> ["engineering", "exec"]
 
     if ch in {"sales", "marketing", "partnerships"}:
         return ["sales", "exec"]
@@ -60,9 +67,13 @@ def _slack_roles(channel: str) -> list[str]:
         return ["support", "engineering", "exec"]
         # Example: "support" -> ["support", "engineering", "exec"]
 
-    if ch == "product":
+    if ch in {"product", "design"}:
         return ["product", "engineering", "exec"]
-        # Example: "product" -> ["product", "engineering", "exec"]
+        # Example: "product" or "design" -> ["product", "engineering", "exec"]
+
+    if ch in {"finance", "people-ops", "vendors"}:
+        return ["exec"]
+        # Example: "finance" or "people-ops" -> ["exec"]
 
     return ["all_employees"]
     # Example: "general" -> ["all_employees"]
@@ -114,14 +125,20 @@ def load_documents(folder_path):
 
         elif source == "slack":
             first_line = content.splitlines()[0].strip()
-            # Example output: "eng-ml" (or "#sales", or "1795012345")
+            # Example output: "eng-ml", "#Eng-Infra", "slack/finance/2440012345-...", or "1795012345"
 
-            if re.fullmatch(r"#?[a-z][a-z0-9_-]{1,40}", first_line):
-                # Checks if first_line looks like a valid channel name (starts with a-z).
-                # Example: "eng-ml" -> matches | "1795012345" -> does NOT match (keeps ["all_employees"])
-            
-                metadata["allowed_roles"] = _slack_roles(first_line)
-                # Example output: ["engineering", "exec"]
+            path_match = re.match(r"slack/([a-z][a-z0-9_-]{1,40})/", first_line, re.IGNORECASE)
+            # Example: "slack/finance/2440012345-..." -> channel = "finance"
+
+            if path_match:
+                channel = path_match.group(1)
+                metadata["allowed_roles"] = _slack_roles(channel)
+            elif re.fullmatch(r"#?[a-z][a-z0-9_-]{1,40}", first_line, re.IGNORECASE):
+                # Checks if first_line looks like a valid channel name (case-insensitive).
+                # Skip document IDs like "dsid_3d698569..." that also match this pattern.
+                if not first_line.lower().startswith("dsid_"):
+                    metadata["allowed_roles"] = _slack_roles(first_line)
+                    # Example output: ["engineering", "exec"]
 
         documents.append(Document(page_content=content, metadata=metadata))
         # Example appended item:
